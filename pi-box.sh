@@ -91,6 +91,8 @@ else
         -v "$agent_home/install:/home/piuser/.pi/agent/install:ro" \
         -v "$agent_home/models.json:/home/piuser/.pi/agent/models.json:ro" \
         -v "$agent_home/settings.json:/home/piuser/.pi/agent/settings.json:ro" \
+        -v "$agent_home/mcp.json:/home/piuser/.pi/agent/mcp.json:ro" \
+        -v "$agent_home/extensions:/home/piuser/.pi/agent/extensions:ro" \
         -v "$sessions_host:$sessions_container" \
         -v "$project:$project" \
         -w "$project" \
