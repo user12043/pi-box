@@ -37,10 +37,10 @@ installed is still there the next time you run the script in that directory.
 ### Installing things
 
 pi runs as an unprivileged user, so it cannot install system packages. Use
-`--manage` to get a root shell in the same container instead of starting pi:
+`manage` to get a root shell in the same container instead of starting pi:
 
 ```bash
-./pi-box.sh --manage
+./pi-box.sh manage
 ```
 
 That is the room for preparing a directory before a session: `apk add` a JDK,
@@ -69,10 +69,11 @@ podman build -t pi-box .
 A container keeps running the image it was created from, so rebuilding does not
 reach a container that already exists. `pi-box.sh` warns you when that happens
 and leaves the choice to you; recreating the container is what picks up the new
-image:
+image. `./pi-box.sh rm` (or `remove`) removes the container for the current
+directory:
 
 ```bash
-podman rm pi-box-<slug>
+./pi-box.sh rm
 ./pi-box.sh
 ```
 

@@ -2,18 +2,22 @@
 set -euo pipefail
 
 usage() {
-    printf 'usage: pi-box.sh [--manage]\n\n'
-    printf '  (no flags)  bash shell (start pi yourself)\n'
-    printf '  --manage    root shell for installing packages\n'
+    printf 'usage: pi-box.sh [command]\n\n'
+    printf 'commands:\n'
+    printf '  (none)      bash shell (start pi yourself)\n'
+    printf '  manage      root shell for installing packages\n'
+    printf '  rm, remove  remove the container for this directory\n'
+    printf '  -h, --help  show this help\n'
 }
 
-manage=0
+action=""
 if [ $# -gt 0 ]; then
     case "$1" in
         -h | --help) usage; exit 0 ;;
-        --manage) manage=1 ;;
+        manage) action="manage" ;;
+        rm | remove) action="remove" ;;
         *)
-            printf 'pi-box.sh: unknown option: %s\n' "$1" >&2
+            printf 'pi-box.sh: unknown command: %s\n' "$1" >&2
             exit 2
             ;;
     esac
@@ -29,6 +33,18 @@ if (( ${#slug} > 48 )); then
     slug=${slug: -40}-${hash}
 fi
 container="pi-box${slug}"
+
+# rm/remove: delete the container for this directory and stop
+if [ "$action" = "remove" ]; then
+    if podman container exists "$container" 2>/dev/null; then
+        podman rm -f "$container" >/dev/null
+        printf 'removed %s\n' "$container"
+    else
+        printf 'pi-box.sh: no container %s to remove\n' "$container" >&2
+        exit 1
+    fi
+    exit 0
+fi
 
 if ! podman image exists pi-box 2>/dev/null; then
     {
@@ -69,7 +85,7 @@ fi
 # drop into a shell (not pi directly) so the user can pick how to start it,
 # e.g. `pi` or `pi -r`; stop the container again once the shell exits
 session_status=0
-if [ "$manage" -eq 1 ]; then
+if [ "$action" = "manage" ]; then
     podman exec -u root -it "$container" bash || session_status=$?
 else
     podman exec -it "$container" bash || session_status=$?
