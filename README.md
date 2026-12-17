@@ -12,7 +12,7 @@ host.
 - Builds an Alpine-based image (`pi-box`) with bash, curl, git, fd, and ripgrep
 - Installs Node 24 through nvm, so the Node version comes from the image rather than the distro package
 - Mounts your host `~/.pi/agent` assets (bin, git, install, models.json, settings.json) read-only into the container, so pi itself is installed and updated on the host and never inside the box
-- Mounts the current directory as `/workspace`
+- Mounts the current directory at the same path it has on the host, and mounts the host session history (`~/.pi/agent/sessions`) into the box, so pi inside and outside the box share one directory and one history
 - Uses `--userns=keep-id` so container files are owned by your host user, and `--init` so stray child processes are reaped
 - Starts the container, drops you into a bash shell inside it (so you choose how to start pi), and stops the container again when the shell exits; installed packages live in the container's writable layer, so they survive between sessions
 
@@ -33,6 +33,23 @@ dropped into an interactive bash shell inside it, so you decide how to start pi
 (`pi`, or `pi -r` to resume a previous session, and so on). Exiting the shell
 stops the container again, but its filesystem is preserved, so anything you
 installed is still there the next time you run the script in that directory.
+
+### Session history
+
+pi keeps sessions in `~/.pi/agent/sessions/--<cwd with slashes turned into
+dashes>--` and only offers the sessions whose recorded cwd is the current
+one. The box therefore mounts your project at its own host path (and works
+there) instead of a fixed `/workspace`, and mounts `~/.pi/agent/sessions`
+read-write into `/home/piuser/.pi/agent/sessions`. Both sides end up with the
+same directory name, the same recorded cwd, and the same files, so:
+
+- `pi -r` in the box lists the sessions you have on the host, and vice versa
+- a session started in the box can be resumed on the host, and a session
+  started on the host can be resumed in the box
+
+The one thing to avoid is running pi as root: `manage` gives you a root shell,
+and anything pi writes there lands on the host owned by a subuid instead of
+you. Install as root, work as your user.
 
 ### Installing things
 

@@ -46,6 +46,24 @@ if [ "$action" = "remove" ]; then
     exit 0
 fi
 
+# pi stores sessions in <agent dir>/sessions/--<cwd with / and : turned into ->--,
+# and filters them by the cwd recorded in the session header. So the directory pi
+# sees inside the box has to be the very same string as on the host, otherwise a
+# session started in the box is invisible to pi started on the host (and the other
+# way round). Mounting the project at its own host path and working directory
+# there keeps both the recorded cwd and the derived session directory identical.
+project=$(pwd -P)
+case $project in
+    *:* | *,*)
+        printf 'pi-box.sh: %s contains ":" or ",", which podman cannot map as a mount point\n' "$project" >&2
+        exit 1
+        ;;
+esac
+
+agent_home=$HOME/.pi/agent
+sessions_host=$agent_home/sessions
+sessions_container=/home/piuser/.pi/agent/sessions
+
 if ! podman image exists pi-box 2>/dev/null; then
     {
         printf 'error: no pi-box image found. Build it first:\n'
@@ -62,17 +80,20 @@ if podman container exists "$container" 2>/dev/null; then
         printf 'warning: recreate it to pick up image changes\n' >&2
     fi
 else
+    # create it here so podman does not end up owning it
+    mkdir -p "$sessions_host"
     podman create \
         --name "$container" \
         --init \
         --entrypoint tail \
-        -v ~/.pi/agent/bin:/home/piuser/.pi/agent/bin:ro \
-        -v ~/.pi/agent/git:/home/piuser/.pi/agent/git:ro \
-        -v ~/.pi/agent/install:/home/piuser/.pi/agent/install:ro \
-        -v ~/.pi/agent/models.json:/home/piuser/.pi/agent/models.json:ro \
-        -v ~/.pi/agent/settings.json:/home/piuser/.pi/agent/settings.json:ro \
-        -v .:/workspace \
-        -w /workspace \
+        -v "$agent_home/bin:/home/piuser/.pi/agent/bin:ro" \
+        -v "$agent_home/git:/home/piuser/.pi/agent/git:ro" \
+        -v "$agent_home/install:/home/piuser/.pi/agent/install:ro" \
+        -v "$agent_home/models.json:/home/piuser/.pi/agent/models.json:ro" \
+        -v "$agent_home/settings.json:/home/piuser/.pi/agent/settings.json:ro" \
+        -v "$sessions_host:$sessions_container" \
+        -v "$project:$project" \
+        -w "$project" \
         --userns=keep-id \
         pi-box -f /dev/null >/dev/null
 fi
