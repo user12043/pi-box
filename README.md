@@ -11,9 +11,9 @@ host.
 
 - Builds an Alpine-based image (`pi-box`) with bash, curl, git, fd, and ripgrep
 - Installs Node 24 through nvm, so the Node version comes from the image rather than the distro package
-- Mounts your host `~/.pi/agent` assets (bin, git, install, models.json, settings.json) read-only into the container, so pi itself is installed and updated on the host and never inside the box
+- Mounts your host `~/.pi/agent` assets (bin, git, install, extensions, models.json, settings.json, mcp.json) read-only into the container, so pi itself is installed and updated on the host and never inside the box
 - Mounts the current directory at the same path it has on the host, and mounts the host session history (`~/.pi/agent/sessions`) into the box, so pi inside and outside the box share one directory and one history
-- Uses `--userns=keep-id` so container files are owned by your host user, and `--init` so stray child processes are reaped
+- Uses `--userns=keep-id` so container files are owned by your host user
 - Starts the container, drops you into a bash shell inside it (so you choose how to start pi), and stops the container again when the shell exits; installed packages live in the container's writable layer, so they survive between sessions
 
 ## Requirements
@@ -39,7 +39,7 @@ installed is still there the next time you run the script in that directory.
 pi keeps sessions in `~/.pi/agent/sessions/--<cwd with slashes turned into
 dashes>--` and only offers the sessions whose recorded cwd is the current
 one. The box therefore mounts your project at its own host path (and works
-there) instead of a fixed `/workspace`, and mounts `~/.pi/agent/sessions`
+there), and mounts `~/.pi/agent/sessions`
 read-write into `/home/piuser/.pi/agent/sessions`. Both sides end up with the
 same directory name, the same recorded cwd, and the same files, so:
 
@@ -94,6 +94,4 @@ directory:
 ./pi-box.sh
 ```
 
-This discards everything installed inside the container. If the image is
-missing altogether, `pi-box.sh` stops and tells you to build it rather than
-letting podman try to pull a `pi-box` that only exists locally.
+This discards everything installed inside the container. You lose the changes you have done with `./pi-box.sh manage`.
